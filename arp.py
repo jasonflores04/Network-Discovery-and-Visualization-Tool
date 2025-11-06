@@ -1,4 +1,4 @@
-from scapy.all import ARP, Ether, srp
+from scapy.all import ARP, Ether, srp, IP, ICMP, sr, arping, sr1
 from mac_vendor_lookup import MacLookup
 
 def get_vendor(mac_address: str) -> str:
@@ -39,5 +39,26 @@ def get_mac(ip: str) -> str:
         vendor = get_vendor(client['MAC'])
         print("{:<16} {:<20} {:<30}".format(client['IP'], client['MAC'], vendor))
 
+# get_mac("10.6.11.1/24")
 
-get_mac("10.6.11.1/24")
+def icmp_ping(ip: str) -> str:
+
+    ip = IP(dst=ip)
+
+    packet = ip / ICMP()
+
+    answered, unanswered = sr(packet, verbose=0, timeout=3)
+
+    clients = []
+    for sent, received in answered:
+        rtt = (received.time - sent.sent_time) * 1000
+        clients.append({'IP': received.src, 'RTT (ms)': round(rtt, 2)})
+
+    print("Reachability of detected hosts:")
+    print("{:<16} {:<20}".format('IP', 'RTT (ms)'))
+
+    for client in clients:
+        print("{:<16} {:<20}".format(client['IP'], client['RTT (ms)']))
+
+# icmp_ping('10.6.11.1/24')
+        
