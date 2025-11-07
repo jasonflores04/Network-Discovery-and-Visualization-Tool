@@ -1,4 +1,4 @@
-from scapy.all import ARP, Ether, srp, IP, ICMP, sr, arping, sr1
+from scapy.all import ARP, Ether, srp, IP, ICMP, sr, arping, sr1, TCP
 from mac_vendor_lookup import MacLookup
 
 def get_vendor(mac_address: str) -> str:
@@ -40,6 +40,8 @@ def get_mac(ip: str) -> str:
         print("{:<16} {:<20} {:<30}".format(client['IP'], client['MAC'], vendor))
 
 # get_mac("10.6.11.1/24")
+        
+# arping("10.6.11.1/24")
 
 def icmp_ping(ip: str) -> str:
 
@@ -61,4 +63,39 @@ def icmp_ping(ip: str) -> str:
         print("{:<16} {:<20}".format(client['IP'], client['RTT (ms)']))
 
 # icmp_ping('10.6.11.1/24')
-        
+
+# ans, unans = sr(IP(dst=ip) / ICMP(), timeout = 3)
+# ans.summary(lambda s, r: r.sprintf("%IP.src% is alive"))
+
+
+def traceroute(ip: str, max_hops = 30):
+    print(f"Tracing route to {ip}:\n")
+
+    for ttl in range(1, max_hops + 1):
+
+        packet = IP(dst=ip, ttl=ttl) / ICMP()
+
+        reply = sr1(packet, verbose=0, timeout=2)
+
+        # No response at all
+        if reply is None:
+            print(f"{ttl}: * * *")
+
+        # If destination is unreachable (Network or host unreachable)
+        elif reply.type == 3:
+            print(f"{ttl}: {reply.src} (unreachable)")
+            break
+
+        # If destination host did respond (Echo reply)
+        elif reply.type == 0:
+            print(f"{ttl} hops away: {reply.src} (Destination Reached)")
+            break
+
+        # Keep traveling 
+        else:
+            print(f"{ttl} hops away: {reply.src}")
+
+    print("\nTrace Completed")
+
+traceroute("10.6.11.1/24")
+#traceroute("google.com")
