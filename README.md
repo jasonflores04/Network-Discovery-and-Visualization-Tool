@@ -21,6 +21,13 @@ This project is a Python based Network Discovery and Visualization Tool that sca
 4. Install dependencies:
 - $ pip install -r requirements.txt
 
+## References:
+- https://pypi.org/project/mac-vendor-lookup/
+- https://thepythoncode.com/article/building-network-scanner-using-scapy
+- https://blog.finxter.com/5-best-ways-to-calculate-round-trip-time-rtt-in-python/
+- https://www.youtube.com/watch?v=IXt2sfd0Cws
+- https://jvns.ca/blog/2013/10/31/day-20-scapy-and-traceroute/
+
 ### Note:
 I am currently in the second week of development. <br>
 The project will be having more and more updates along the way. 

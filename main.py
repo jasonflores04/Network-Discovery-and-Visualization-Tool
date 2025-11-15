@@ -2,6 +2,10 @@ from scapy.all import ARP, Ether, srp, IP, ICMP, sr, arping, sr1, TCP
 from mac_vendor_lookup import MacLookup
 
 def get_vendor(mac_address: str) -> str:
+    """
+    https://pypi.org/project/mac-vendor-lookup/
+    Used the link above to get information(library, syntax) about getting vendor from mac address
+    """
     MacLookup().update_vendors() # Load the vendor database 
     try:
         vendor = MacLookup().lookup(mac_address)
@@ -10,6 +14,11 @@ def get_vendor(mac_address: str) -> str:
         return "Not found"
 
 def get_mac(ip: str) -> str:
+    """
+    https://thepythoncode.com/article/building-network-scanner-using-scapy
+    Used the link above to guide me through this function and helped me to have
+    a solid base for icmp_ping function
+    """
     # Create Ether broadcast packet
     ether = Ether(dst="ff:ff:ff:ff:ff:ff")
 
@@ -44,7 +53,10 @@ def get_mac(ip: str) -> str:
 # arping("10.6.11.1/24")
 
 def icmp_ping(ip: str) -> str:
-
+    """
+    https://blog.finxter.com/5-best-ways-to-calculate-round-trip-time-rtt-in-python/
+    Used it for calculating rtt 
+    """
     ip = IP(dst=ip)
 
     packet = ip / ICMP()
@@ -69,6 +81,13 @@ def icmp_ping(ip: str) -> str:
 
 
 def traceroute(ip: str, max_hops = 30):
+    """
+    https://www.youtube.com/watch?v=IXt2sfd0Cws
+    https://jvns.ca/blog/2013/10/31/day-20-scapy-and-traceroute/
+    Used both links as a reference for building the function below,
+    they both helped me on having the main structure and most importantly
+    the type numbers needed for getting the traceroute done
+    """
     print(f"Tracing route to {ip}:\n")
 
     for ttl in range(1, max_hops + 1):
@@ -99,3 +118,4 @@ def traceroute(ip: str, max_hops = 30):
 
 traceroute("10.6.11.1/24")
 #traceroute("google.com")
+
