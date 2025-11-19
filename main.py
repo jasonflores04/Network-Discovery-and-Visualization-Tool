@@ -48,7 +48,7 @@ def get_mac(ip: str) -> str:
         vendor = get_vendor(client['MAC'])
         print("{:<16} {:<20} {:<30}".format(client['IP'], client['MAC'], vendor))
 
-# get_mac("10.6.11.1/24")
+#get_mac("10.10.1.1/24")
         
 # arping("10.6.11.1/24")
 
@@ -74,7 +74,8 @@ def icmp_ping(ip: str) -> str:
     for client in clients:
         print("{:<16} {:<20}".format(client['IP'], client['RTT (ms)']))
 
-# icmp_ping('10.6.11.1/24')
+#icmp_ping('10.10.1.1/24')
+#icmp_ping('10.10.1.3')
 
 # ans, unans = sr(IP(dst=ip) / ICMP(), timeout = 3)
 # ans.summary(lambda s, r: r.sprintf("%IP.src% is alive"))
@@ -116,6 +117,29 @@ def traceroute(ip: str, max_hops = 30):
 
     print("\nTrace Completed")
 
-traceroute("10.6.11.1/24")
+#traceroute("10.6.11.1/24")
 #traceroute("google.com")
+#traceroute('10.10.1.1/24')
+#traceroute('10.10.1.3')
+
+
+def port_scanning(target_ip: str) -> str:
+    """
+    Got the core idea from scapy official documentation and expanded all abbreviated code given there
+    for having a better display and make it look clear and understandable: 
+    https://scapy.readthedocs.io/en/latest/usage.html#starting-scapy
+    """
+    ip = IP(dst=target_ip)
+    packet = ip / TCP(dport = (1,1024), flags="S")
+    answered, unanswered = sr(packet, verbose = 0, timeout = 2)
+
+    print(f"Scanning {target_ip} for open ports...")
+    for sent, received in answered:
+        dport = sent[TCP].dport
+
+        if received.haslayer(TCP) and received.getlayer(TCP).flags == 18:    # SYN-ACK
+            print(f"Port {dport} is open")
+
+port_scanning("10.10.1.2")
+port_scanning("10.10.1.3")
 
