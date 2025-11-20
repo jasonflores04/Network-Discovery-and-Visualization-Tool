@@ -1,5 +1,7 @@
-from scapy.all import ARP, Ether, srp, IP, ICMP, sr, arping, sr1, TCP
+from scapy.all import ARP, Ether, srp, IP, ICMP, sr, arping, sr1, TCP, conf, get_if_addr
 from mac_vendor_lookup import MacLookup
+import ipaddress
+import netifaces
 
 def get_vendor(mac_address: str) -> str:
     """
@@ -140,6 +142,33 @@ def port_scanning(target_ip: str) -> str:
         if received.haslayer(TCP) and received.getlayer(TCP).flags == 18:    # SYN-ACK
             print(f"Port {dport} is open")
 
-port_scanning("10.10.1.2")
-port_scanning("10.10.1.3")
+#port_scanning("10.10.1.2")
+#port_scanning("10.10.1.3")
+
+
+def get_subnet():
+    """
+    https://stackoverflow.com/questions/50867435/get-subnet-from-ip-address
+    https://scapy.readthedocs.io/en/latest/routing.html
+    https://pypi.org/project/netifaces/
+    Goal: Get the subnet from a given ip address.
+    Used the stackoverflow link to use the network syntax structure
+    Interface, and ip_address variables were taken from the scapy documentation,
+    it is meant to detect those because otherwise the topology visualization would be wrong
+    if I were to guess the netmask for example. 
+    For netmask I used netifaces (since I couldn't succeed with scapy) and its documentation from the link above to extract netmask
+    For this get_subnet function I had to import ipaddress, netifaces, and import conf, get_if_addr, from scapy
+    """
+    interface = str(conf.iface)
+    ip_address = get_if_addr(interface)
+    netmask = netifaces.ifaddresses(interface)[netifaces.AF_INET][0]['netmask']
+
+    network = ipaddress.ip_network(f"{ip_address}/{netmask}", strict = False)
+
+    print(f"Local Interface: {interface}\n"
+          f"Local IP: {ip_address}\n"
+          f"Netmask: {netmask}\n"
+          f"Detected Local Subnet: {network}")
+
+get_subnet()
 
