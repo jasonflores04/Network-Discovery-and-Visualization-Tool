@@ -39,16 +39,18 @@ def get_mac(ip: str) -> str:
 
     # For loop that iterates over the list of pairs
     for sent, received in answered:
+        vendor = get_vendor(received.hwsrc)
         # For each response, append IP and MAC address to clients list
-        clients.append({'IP': received.psrc, 'MAC':received.hwsrc})
+        clients.append({'IP': received.psrc, 'MAC':received.hwsrc, 'Vendor': vendor})
 
-    # Print clients
+    """# Print clients
     print("Available devices in the network:")
     print("{:<16} {:<20} {:<30}".format('IP', 'MAC', 'Vendor'))
 
     for client in clients:
-        vendor = get_vendor(client['MAC'])
-        print("{:<16} {:<20} {:<30}".format(client['IP'], client['MAC'], vendor))
+        print("{:<16} {:<20} {:<30}".format(client['IP'], client['MAC'], client['Vendor']))"""
+
+    return clients
 
 #get_mac("10.10.1.1/24")
         
@@ -169,6 +171,59 @@ def get_subnet():
           f"Local IP: {ip_address}\n"
           f"Netmask: {netmask}\n"
           f"Detected Local Subnet: {network}")
+    
+    return network
 
-get_subnet()
+#get_subnet()
 
+
+def subnet_classification(hosts, local_network):
+    """
+    Created a dictionary where hosts can be either local or external and returns a dictionary
+    with local and/or external hosts based on the local network
+    """
+    local_or_external = {"Local": [], "External": []}
+
+    for host in hosts:
+        ip = ipaddress.ip_address(host["IP"]) # Used chatgpt for this line of code specifically 
+        """
+        Reasoning:
+        I was clear about how the structure for the subnet classification was supposed to look like:
+        - I chose dictionary as my storage that contains Local and External devices
+        - Traverse through the local network's hosts (for loop)
+        - Classify on whether the host is in the network or not and append accordingly (if statements)
+        - Return the final dictionary
+
+        But I was having an error popping up whenever I was testing it. I didn't have
+        the ip local variable, I had the same for loop statement and below I had "if host in local_network"
+        Error message:
+        AttributeError: 'dict' object has no attribute '_version'
+
+        Chatgpt helped me understand that this happened because each "host" is supposed to be a dictionary 
+        and not an IP address. The fix was to extrcat the IP string from the dictionary (host["IP"]) and 
+        convert it to an ipaddress.ipaddress object. Even though I was trying to extract the IP value from host, 
+        I never thought I was supposed to convert it to an ipaddress.ipaddress object
+        """
+
+        if ip in local_network:
+            local_or_external["Local"].append(host)
+        else:
+            local_or_external["External"].append(host)
+    
+    return local_or_external
+
+
+# Subnet classificationt testing
+local_network = get_subnet() # Used get_subnet() function to retrieve the local network of my laptop (Using cloudlab)
+# Used get_mac function to retrieve hosts from the given subnet and display ip values along with their mac address and vendor information
+hosts = get_mac(str(local_network)) + [{"IP": "8.8.8.8"}, {"IP": "1.1.1.1"}, {"IP": "10.6.11.118"}] # Added additional IP addresses for external dictionary testing
+# Using the subnet_classification function to then print out the classification
+classified = subnet_classification(hosts, local_network)
+
+print("\nSubnet Classification Results")
+print("\nLocal Devices:")
+for i in classified["Local"]:
+    print(i)
+print("\nExternal Devices:")
+for j in classified["External"]:
+    print(j)
