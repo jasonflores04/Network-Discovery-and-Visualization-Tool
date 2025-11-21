@@ -27,7 +27,11 @@ This project is a Python based Network Discovery and Visualization Tool that sca
 - https://blog.finxter.com/5-best-ways-to-calculate-round-trip-time-rtt-in-python/
 - https://www.youtube.com/watch?v=IXt2sfd0Cws
 - https://jvns.ca/blog/2013/10/31/day-20-scapy-and-traceroute/
+- https://scapy.readthedocs.io/en/latest/usage.html#starting-scapy
+- https://stackoverflow.com/questions/50867435/get-subnet-from-ip-address
+- https://scapy.readthedocs.io/en/latest/routing.html
+- https://pypi.org/project/netifaces/
 
 ### Note:
-I am currently in the second week of development. <br>
+I am currently in the fourth week of development. <br>
 The project will be having more and more updates along the way. 
