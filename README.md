@@ -31,6 +31,7 @@ This project is a Python based Network Discovery and Visualization Tool that sca
 - https://stackoverflow.com/questions/50867435/get-subnet-from-ip-address
 - https://scapy.readthedocs.io/en/latest/routing.html
 - https://pypi.org/project/netifaces/
+- https://stackoverflow.com/questions/44689546/how-to-print-out-a-dictionary-nicely-in-python
 
 ### Note:
 I am currently in the fourth week of development. <br>
