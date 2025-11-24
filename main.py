@@ -1,4 +1,4 @@
-from scapy.all import ARP, Ether, srp, IP, ICMP, sr, arping, sr1, TCP, conf, get_if_addr
+from scapy.all import ARP, Ether, srp, IP, ICMP, sr, sr1, TCP, conf, get_if_addr
 from mac_vendor_lookup import MacLookup
 import ipaddress
 import netifaces
@@ -43,18 +43,7 @@ def get_mac(ip: str) -> str:
         # For each response, append IP and MAC address to clients list
         clients.append({'IP': received.psrc, 'MAC':received.hwsrc, 'Vendor': vendor})
 
-    """# Print clients
-    print("Available devices in the network:")
-    print("{:<16} {:<20} {:<30}".format('IP', 'MAC', 'Vendor'))
-
-    for client in clients:
-        print("{:<16} {:<20} {:<30}".format(client['IP'], client['MAC'], client['Vendor']))"""
-
     return clients
-
-#get_mac("10.10.1.1/24")
-        
-# arping("10.6.11.1/24")
 
 def icmp_ping(ip: str) -> str:
     """
@@ -72,18 +61,7 @@ def icmp_ping(ip: str) -> str:
         rtt = (received.time - sent.sent_time) * 1000
         clients.append({'IP': received.src, 'RTT (ms)': round(rtt, 2)})
 
-    print("Reachability of detected hosts:")
-    print("{:<16} {:<20}".format('IP', 'RTT (ms)'))
-
-    for client in clients:
-        print("{:<16} {:<20}".format(client['IP'], client['RTT (ms)']))
-
-#icmp_ping('10.10.1.1/24')
-#icmp_ping('10.10.1.3')
-
-# ans, unans = sr(IP(dst=ip) / ICMP(), timeout = 3)
-# ans.summary(lambda s, r: r.sprintf("%IP.src% is alive"))
-
+    return clients
 
 def traceroute(ip: str, max_hops = 30):
     """
@@ -93,8 +71,7 @@ def traceroute(ip: str, max_hops = 30):
     they both helped me on having the main structure and most importantly
     the type numbers needed for getting the traceroute done
     """
-    print(f"Tracing route to {ip}:\n")
-
+    hops = []
     for ttl in range(1, max_hops + 1):
 
         packet = IP(dst=ip, ttl=ttl) / ICMP()
@@ -103,29 +80,23 @@ def traceroute(ip: str, max_hops = 30):
 
         # No response at all
         if reply is None:
-            print(f"{ttl}: * * *")
+            hops.append({"TTL": f"{ttl} hops away", "IP": None, "Status": "No reply"})
 
         # If destination is unreachable (Network or host unreachable)
         elif reply.type == 3:
-            print(f"{ttl}: {reply.src} (unreachable)")
+            hops.append({"TTL": f"{ttl} hops away", "IP": reply.src, "Status": "Unreachable"})
             break
 
         # If destination host did respond (Echo reply)
         elif reply.type == 0:
-            print(f"{ttl} hops away: {reply.src} (Destination Reached)")
+            hops.append({"TTL": f"{ttl} hops away", "IP": reply.src, "Status": "Destination reached"})
             break
 
         # Keep traveling 
         else:
-            print(f"{ttl} hops away: {reply.src}")
+            hops.append({"TTL": f"{ttl} hops away", "IP": reply.src, "Status": "Still looking for destination"})
 
-    print("\nTrace Completed")
-
-#traceroute("10.6.11.1/24")
-#traceroute("google.com")
-#traceroute('10.10.1.1/24')
-#traceroute('10.10.1.3')
-
+    return hops
 
 def port_scanning(target_ip: str) -> str:
     """
@@ -137,16 +108,14 @@ def port_scanning(target_ip: str) -> str:
     packet = ip / TCP(dport = (1,1024), flags="S")
     answered, unanswered = sr(packet, verbose = 0, timeout = 2)
 
-    print(f"Scanning {target_ip} for open ports...")
+    open_ports = []
     for sent, received in answered:
         dport = sent[TCP].dport
 
         if received.haslayer(TCP) and received.getlayer(TCP).flags == 18:    # SYN-ACK
-            print(f"Port {dport} is open")
-
-#port_scanning("10.10.1.2")
-#port_scanning("10.10.1.3")
-
+            open_ports.append(dport)
+    
+    return open_ports
 
 def get_subnet():
     """
@@ -167,15 +136,12 @@ def get_subnet():
 
     network = ipaddress.ip_network(f"{ip_address}/{netmask}", strict = False)
 
-    print(f"Local Interface: {interface}\n"
+    print(f"\nLocal Interface: {interface}\n"
           f"Local IP: {ip_address}\n"
           f"Netmask: {netmask}\n"
-          f"Detected Local Subnet: {network}")
+          f"Detected Local Subnet: {network}\n")
     
     return network
-
-#get_subnet()
-
 
 def subnet_classification(hosts, local_network):
     """
@@ -204,7 +170,6 @@ def subnet_classification(hosts, local_network):
         convert it to an ipaddress.ipaddress object. Even though I was trying to extract the IP value from host, 
         I never thought I was supposed to convert it to an ipaddress.ipaddress object
         """
-
         if ip in local_network:
             local_or_external["Local"].append(host)
         else:
@@ -212,18 +177,42 @@ def subnet_classification(hosts, local_network):
     
     return local_or_external
 
+def network_model():
+    """
+    This function is a unified dictionary that contains the results of all functions from above
+    """
+    model = {}
 
-# Subnet classificationt testing
-local_network = get_subnet() # Used get_subnet() function to retrieve the local network of my laptop (Using cloudlab)
-# Used get_mac function to retrieve hosts from the given subnet and display ip values along with their mac address and vendor information
-hosts = get_mac(str(local_network)) + [{"IP": "8.8.8.8"}, {"IP": "1.1.1.1"}, {"IP": "10.6.11.118"}] # Added additional IP addresses for external dictionary testing
-# Using the subnet_classification function to then print out the classification
-classified = subnet_classification(hosts, local_network)
+    # Subnet classificationt testing
+    local_network = get_subnet() # Used get_subnet() function to retrieve the local network of my laptop (Using cloudlab)
+    model["Local Subnet"] = str(local_network)
 
-print("\nSubnet Classification Results")
-print("\nLocal Devices:")
-for i in classified["Local"]:
-    print(i)
-print("\nExternal Devices:")
-for j in classified["External"]:
-    print(j)
+    # Used get_mac function to retrieve hosts from the given subnet and display ip values along with their mac address and vendor information
+    hosts = get_mac(str(local_network)) 
+    # Just take the first 7 detected hosts
+    hosts = hosts[:7] + [{"IP": "8.8.8.8"}, {"IP": "198.178.132.247"}, {"IP": "10.6.11.118"}] # Added additional IP addresses for external dictionary testing
+
+    # Using the subnet_classification function to then print out the classification
+    classified = subnet_classification(hosts, local_network)
+    model["Host Classification"] = classified
+
+    # Added a new list that consists of all remaining functions (icmp ping, traceroute, and port scanning)
+    model["Host Analysis"] = []
+    for host in hosts:
+        ip = ipaddress.ip_address(host["IP"])
+
+        host_analysis = {
+            "IP": ip,
+            "Ping": icmp_ping(str(ip)),
+            "Traceroute": traceroute(str(ip)),
+            "Open Ports": port_scanning(str(ip))
+        }
+
+        model["Host Analysis"].append(host_analysis)
+
+    return model
+
+# https://stackoverflow.com/questions/44689546/how-to-print-out-a-dictionary-nicely-in-python
+from pprint import pprint
+model = network_model()
+pprint(model, sort_dicts=False)
