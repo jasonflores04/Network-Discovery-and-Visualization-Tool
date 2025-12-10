@@ -2,3 +2,5 @@ scapy
 mac-vendor-lookup
 netifaces
 ipaddress
+networkx
+matplotlib
