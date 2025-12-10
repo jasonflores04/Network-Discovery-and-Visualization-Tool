@@ -32,7 +32,5 @@ This project is a Python based Network Discovery and Visualization Tool that sca
 - https://scapy.readthedocs.io/en/latest/routing.html
 - https://pypi.org/project/netifaces/
 - https://stackoverflow.com/questions/44689546/how-to-print-out-a-dictionary-nicely-in-python
-
-### Note:
-I am currently in the fourth week of development. <br>
-The project will be having more and more updates along the way. 
+- https://www.geeksforgeeks.org/python/python-visualize-graphs-generated-in-networkx-using-matplotlib/
+- https://christineegan42.medium.com/social-network-analysis-and-visualization-with-python-b7769a417aff
