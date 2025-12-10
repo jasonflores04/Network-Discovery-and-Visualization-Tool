@@ -2,13 +2,16 @@ from scapy.all import ARP, Ether, srp, IP, ICMP, sr, sr1, TCP, conf, get_if_addr
 from mac_vendor_lookup import MacLookup
 import ipaddress
 import netifaces
+from pprint import pprint
+import networkx as nx
+import matplotlib.pyplot as plt
 
 def get_vendor(mac_address: str) -> str:
     """
     https://pypi.org/project/mac-vendor-lookup/
     Used the link above to get information(library, syntax) about getting vendor from mac address
     """
-    MacLookup().update_vendors() # Load the vendor database 
+    #MacLookup().update_vendors() # Load the vendor database 
     try:
         vendor = MacLookup().lookup(mac_address)
         return vendor
@@ -188,9 +191,9 @@ def network_model():
     model["Local Subnet"] = str(local_network)
 
     # Used get_mac function to retrieve hosts from the given subnet and display ip values along with their mac address and vendor information
-    hosts = get_mac(str(local_network)) 
-    # Just take the first 7 detected hosts
-    hosts = hosts[:7] + [{"IP": "8.8.8.8"}, {"IP": "198.178.132.247"}, {"IP": "10.6.11.118"}] # Added additional IP addresses for external dictionary testing
+    hosts = get_mac(str(local_network))[:5] 
+    # Just take the first 5 detected hosts + 3 additional external ones
+    hosts = hosts + [{"IP": "8.8.8.8"}, {"IP": "198.178.132.247"}, {"IP": "10.6.11.118"}] # Added additional IP addresses for external dictionary testing
 
     # Using the subnet_classification function to then print out the classification
     classified = subnet_classification(hosts, local_network)
@@ -212,7 +215,66 @@ def network_model():
 
     return model
 
+def topology(model):
+    """
+    https://www.geeksforgeeks.org/python/python-visualize-graphs-generated-in-networkx-using-matplotlib/
+    https://christineegan42.medium.com/social-network-analysis-and-visualization-with-python-b7769a417aff
+    Topology visualization that shows the network routing information discovered through the traceroute results. 
+    The function creates a directed graph and iterates through each host's analysis data from the unified model where IPs are 
+    represented as nodes and traceroute as edges
+    """
+    G = nx.DiGraph()
+
+    host_analysis = model["Host Analysis"]
+
+    for host in host_analysis:
+        ip = str(host["IP"])
+        hops = host["Traceroute"]
+
+        G.add_node(ip)
+
+        prev_ip = None
+        for hop in hops:
+            hop_ip = hop["IP"]
+
+            if hop_ip is None:
+                continue
+
+            hop_ip = str(hop_ip)
+
+            G.add_node(hop_ip)
+
+            if prev_ip is not None:
+                G.add_edge(prev_ip, hop_ip)
+
+            prev_ip = hop_ip
+
+        if prev_ip is not None and prev_ip != ip:
+            G.add_edge(prev_ip, ip)
+
+    plt.title("Network Topology Map")
+    plt.figure(figsize=(16, 12))
+    plt.axis('off')
+
+    """
+    Used chatgpt for the 4 following lines of code. I did know spring layout was the one I would be using due
+    to its closeness with the topology graph I'm doing, but the output graphs were not good looking and even though
+    I tried to mess around with these variable's values as well as other variables, I couldn't succeed on outputting a good looking graph
+    """
+    pos = nx.spring_layout(G)
+    nx.draw_networkx_nodes(G, pos, node_size=800, node_color="lightblue")
+    nx.draw_networkx_edges(G, pos, arrows=True, arrowstyle='->', arrowsize=15)
+    nx.draw_networkx_labels(G, pos, font_size=9)
+
+    output_file = "topology.png"
+    plt.savefig(output_file)
+    print(f"\nTopology graph saved as {output_file}\n")
+
+    return G
+
+
 # https://stackoverflow.com/questions/44689546/how-to-print-out-a-dictionary-nicely-in-python
-from pprint import pprint
 model = network_model()
 pprint(model, sort_dicts=False)
+
+topology_graph = topology(model)
